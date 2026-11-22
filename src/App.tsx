@@ -386,6 +386,12 @@ function App() {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [loading]);
 
+  useEffect(() => {
+    if (!loading && textareaElement.current) {
+      textareaElement.current.focus();
+    }
+  }, [loading]);
+
   useLayoutEffect(() => {
     const el = textareaElement.current;
     if (el) {
@@ -509,11 +515,6 @@ function App() {
           payload: { id },
         });
       }
-      setTimeout(() => {
-        if (textareaElement.current) {
-          textareaElement.current.focus();
-        }
-      }, 0);
     } catch (e) {
       if (e instanceof TypeError) {
         const message = {
