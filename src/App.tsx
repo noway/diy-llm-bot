@@ -503,16 +503,20 @@ function App() {
         }
       }
       controller.current = undefined;
-      if (botMessage) {
+      if (botMessage?.text) {
         gtag("event", "receive_message", {
           event_category: "messages",
           event_label: "Receive bot message",
-          value: botMessage.text?.length,
+          value: botMessage.text.length,
         });
       } else {
         dispatch({
-          type: "remove_message",
-          payload: { id },
+          type: "set_message",
+          payload: {
+            text: "The response was empty. \n\nPlease try again.",
+            party: "error",
+            id,
+          },
         });
       }
     } catch (e) {
