@@ -130,6 +130,13 @@ function ChatMessage({ message, blink, onRetry }: { message: Message, blink: boo
                   </code>
                 );
               },
+              a({ href, title, children }) {
+                return (
+                  <a href={href} title={title} target="_blank" rel="noopener noreferrer">
+                    {children}
+                  </a>
+                );
+              },
               p: blinkComponent('p'),
               h1: blinkComponent('h1'),
               h2: blinkComponent('h2'),
