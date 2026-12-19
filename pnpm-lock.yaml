@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@netlify/functions':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^7.1.1
+        version: 7.1.1
       '@types/gtag.js':
         specifier: ^0.0.20
         version: 0.0.20
@@ -228,13 +228,21 @@ packages:
   '@napi-rs/wasm-runtime@1.1.1':
     resolution: {integrity: sha512-p64ah1M1ld8xjWv3qbvFwHiFVWrq1yFvV4f7w+mzaqiR4IlSgkqhcRdHwsGgomwzBH51sRY4NEowLxnaBjcW/A==}
 
-  '@netlify/functions@5.3.0':
-    resolution: {integrity: sha512-FP+xCoZMkMOUsKa4UdG/oiK/2md1/TxuXvqqieaMVMgDbFFMaHI8h0oHCViUY73kPbKV6HyzayaSXGYXKpBSoQ==}
-    engines: {node: '>=18.0.0'}
+  '@netlify/cache@4.2.5':
+    resolution: {integrity: sha512-ArO1cjRaPe5yJCRc4jXI57EonTYjsTXJyAUzqAmH5zDQIN3veDN28qsIFwleHGXI1teyS5qa8gjPb3igUyOjHw==}
+    engines: {node: '>=22.12.0'}
 
-  '@netlify/types@2.8.0':
-    resolution: {integrity: sha512-8/g0Pt6y6wXj5Ia5eeYLiXhRfWeqZXGXpGFeCiiQdUOem+FPtXdA4+YdGxqzWc7D0AvptKSO01KGeeVWHSu8Kg==}
-    engines: {node: ^18.14.0 || >=20}
+  '@netlify/functions@7.1.1':
+    resolution: {integrity: sha512-LCfz+px+NaCYsIwMVtiinWtLThPndVJfP92cp3smT+nEVr4tNnt+HfftUbZEa//ID2hDjZxwIkB9D1aROBMV+g==}
+    engines: {node: '>=22.12.0'}
+
+  '@netlify/runtime-utils@3.2.1':
+    resolution: {integrity: sha512-T1wWlCeWKm9BtOeEzX6NIo6E3k2EP6cDuJKSSW9fXtfVh9WRif7BDeSz5Ie521Y6VW7541uyXpULkZCuTGrKGQ==}
+    engines: {node: '>=22.12.0'}
+
+  '@netlify/types@4.1.0':
+    resolution: {integrity: sha512-7ZEBvOy3HeOLXfEyFRv22+OZEWXH6AzPckPt6W9chKDKIchOlwgDwdWDbP+SwomRMa6tuu8b1y+mrKCf1C34/Q==}
+    engines: {node: '>=22.12.0'}
 
   '@oxc-project/runtime@0.115.0':
     resolution: {integrity: sha512-Rg8Wlt5dCbXhQnsXPrkOjL1DTSvXLgb2R/KYfnf1/K+R0k6UMLEmbQXPM+kwrWqSmWA2t0B1EtHy2/3zikQpvQ==}
@@ -1572,11 +1580,18 @@ snapshots:
       '@tybys/wasm-util': 0.10.1
     optional: true
 
-  '@netlify/functions@5.3.0':
+  '@netlify/cache@4.2.5':
     dependencies:
-      '@netlify/types': 2.8.0
+      '@netlify/runtime-utils': 3.2.1
 
-  '@netlify/types@2.8.0': {}
+  '@netlify/functions@7.1.1':
+    dependencies:
+      '@netlify/cache': 4.2.5
+      '@netlify/types': 4.1.0
+
+  '@netlify/runtime-utils@3.2.1': {}
+
+  '@netlify/types@4.1.0': {}
 
   '@oxc-project/runtime@0.115.0': {}
 
