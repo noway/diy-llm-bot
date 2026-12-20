@@ -540,7 +540,7 @@ function App() {
           payload: message,
         });
       } else if (e instanceof DOMException && e.name === "AbortError") {
-        if (!botMessage) {
+        if (!botMessage?.text) {
           dispatch({
             type: "remove_message",
             payload: { id },
