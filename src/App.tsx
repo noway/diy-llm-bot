@@ -533,7 +533,7 @@ function App() {
             ? "The response was cut off before it finished. \n\nPlease try again."
             : "There is currently a problem with the DIY LLM Bot API. We are working to fix it as soon as possible. \n\nPlease try again later.",
           party: "error" as const,
-          id,
+          id: botMessage?.text ? `${id}-error` : id,
         };
         dispatch({
           type: "set_message",
@@ -564,13 +564,8 @@ function App() {
 
   function retryLast() {
     const trimmed = [...state.messages];
-    while (trimmed.length > 0) {
-      const last = trimmed[trimmed.length - 1];
-      if (last.party === "error" || (last.party === "bot" && !last.text)) {
-        trimmed.pop();
-      } else {
-        break;
-      }
+    while (trimmed.length > 0 && trimmed[trimmed.length - 1].party !== "human") {
+      trimmed.pop();
     }
     if (trimmed.length === 0) {
       return;
