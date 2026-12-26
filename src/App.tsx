@@ -38,6 +38,7 @@ const DEFAULT_MODEL = "gpt-4o";
 const DEFAULT_MODEL_AUTH_KEY = "gpt-4";
 
 const NON_STREAMING_MODELS = new Set(["o1-preview", "o1-mini", "gpt-5"]);
+const INSTRUCT_MODELS = new Set(["gpt-3.5-turbo-instruct"]);
 
 function rehypeInlineCodeProperty() {
   return (tree: Element) => {
@@ -289,8 +290,11 @@ function reducer(state: State, action: Action) {
 
 const initialState = { messages: [] };
 
-function parseCompletionIntoMessageText(completion: string) {
+function parseCompletionIntoMessageText(completion: string, model: string) {
   const trimmedCompletion = completion.trim();
+  if (!INSTRUCT_MODELS.has(model)) {
+    return trimmedCompletion;
+  }
   // make sure we stop parsing when we encounter "Human: " on a new line:
   const indexOfHuman = trimmedCompletion.indexOf("\nHuman: ");
   if (indexOfHuman > -1) {
@@ -498,7 +502,7 @@ function App() {
         while (!done) {
           completion += decoder.decode(value, { stream: true });
           botMessage = {
-            text: parseCompletionIntoMessageText(completion),
+            text: parseCompletionIntoMessageText(completion, model),
             party: "bot" as const,
             id,
           };
