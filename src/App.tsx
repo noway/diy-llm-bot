@@ -387,6 +387,7 @@ function App() {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') return;
+      if (target.tagName === 'BUTTON' && e.key === ' ') return;
       if (e.key.length !== 1) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (textareaElement.current && !loading) {
