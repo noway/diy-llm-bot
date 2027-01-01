@@ -1,5 +1,5 @@
-import { useState, useReducer, useEffect, useLayoutEffect, useRef, memo, type SubmitEvent, useCallback, useSyncExternalStore } from "react";
-import ReactMarkdown from "react-markdown";
+import { useState, useReducer, useEffect, useLayoutEffect, useRef, memo, type SubmitEvent, useCallback, useSyncExternalStore, createContext, useContext } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Prism, createElement } from "react-syntax-highlighter";
 import { coldarkDark } from "react-syntax-highlighter/dist/esm/styles/prism";
@@ -61,6 +61,67 @@ const bot_url =
 const human_url =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAAXCAYAAADgKtSgAAACb0lEQVRIS92UX0hTURzHv2dWSx/KJojZS4GxhB5iQlQvPkQhlQg12ENlsWhMpOaW0sOcMF1ZJK6JYW70R6Fy5ei/EBFoRUoghtBCEnqqjIhWlLjpvb84Z7YGu3dsoi8dLhzu+d37+X1/3/M7h2EJB1tCNv5XOGPEbRsoBQyFqQYWDVLaytWDjNHuDQxEwNOdhIFXqQkuScvQ8mJWlaEcYIx2rWfQzEcJTGzOkw+ykJ9cSae8HJ7nMUWOKjyTLpoqj3+lZk9aWyJBC3LLNivm+T0yCt2hHlHFnrCy92nh0ckOWKrqhCnd972oNTYgFptD4IFXJDxSWYe+dzJAWcBnQlaytPgRCPmgLTkJnuTvSH6vMdrR1e8FxsahNQZShCoqn75lpkbfNbTe6BDwcxWrYO/0CH4y3G0+BbftGKTZKFaarmYGj961Uv3ZbrT1/VOstsFsPAySJGiN/szgHGQ1MPLdiSuPvr8IMA0YEVZstCVskoZHud/IO9yTRSsCaCrXkvOMA1hbLDaO9zqIofdRO/BlCowYzjvb4BqcyfIQzXvg2M6o9YITmhwt5ML8hDM5X7+hod4N78uFHn8Av+6ZqffmY8zFJID4w8CETsLx6irk7r+ywLsFgH5bo7i4RqonhGrRzjKgi9yOV+FKf2WrZubgYNcBhMNvUXsigO/2IUyXmJA3GcSbfWOCvcVgUD1APK4I31p5lBwHK7BJrxcQU01IzBN7PQiVhpC/ZjUKdAVizdLkw+uH1zPvFg73N9vEj3z+8TMCy+lnaHftAEFG8+V+sb4ocA75+PmTqHNdUXEi6aLBeRUBjw0kx63IRPkfkSH+GJhPFeIAAAAASUVORK5CYII=";
 
+const CursorContext = createContext({ blink: false, lineCount: 0, lastLineColumnCount: 0 });
+
+// h1-h6, p and li all render their children followed by a blinking cursor
+// when they are the last line of a streaming bot message. Build them from a
+// single factory rather than repeating the identical component eight times.
+const blinkComponent = (Tag: React.ElementType) =>
+  function BlinkText({ node, children, ...props }: { node?: Element; children?: React.ReactNode } & React.HTMLAttributes<HTMLElement>) {
+    const { blink, lineCount } = useContext(CursorContext);
+    const isLastLine = node?.position?.start.line === lineCount;
+    return (
+      <Tag {...props}>
+        {children}
+        {isLastLine && blink ? <span className="blinking-cursor" /> : null}
+      </Tag>
+    );
+  };
+
+const markdownComponents: Components = {
+  code: function MarkdownCode({ node, className, children, ...props }) {
+    const { blink, lineCount } = useContext(CursorContext);
+    const inline = node?.properties.inline
+    const nodeLineCount = node?.position?.start.line ?? 0
+    const code = String(children ?? '').replace(/\n$/, '')
+    const match = /language-([\w-]+)/.exec(className || "");
+    const language = match ? match[1] : undefined
+    return !inline ? (
+      <CodeBlock nodeLineCount={nodeLineCount} lineCount={lineCount} blink={blink} code={code} language={language} />
+    ) : (
+      <code className={className} {...props}>
+        {children}
+      </code>
+    );
+  },
+  a({ href, title, children }) {
+    return (
+      <a href={href} title={title} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    );
+  },
+  p: blinkComponent('p'),
+  h1: blinkComponent('h1'),
+  h2: blinkComponent('h2'),
+  h3: blinkComponent('h3'),
+  h4: blinkComponent('h4'),
+  h5: blinkComponent('h5'),
+  h6: blinkComponent('h6'),
+  li: blinkComponent('li'),
+  td: function MarkdownTd({ node, children }) {
+    const { blink, lineCount, lastLineColumnCount } = useContext(CursorContext);
+    const isLastLine = node?.position?.start.line === lineCount;
+    const isLastColumn = node?.position?.end.column === lastLineColumnCount;
+    return (
+      <td>
+        {children}
+        {isLastLine && isLastColumn && blink ? <span className="blinking-cursor" /> : null}
+      </td>
+    );
+  },
+};
+
 function ChatMessage({ message, blink, onRetry }: { message: Message, blink: boolean, onRetry?: () => void }): React.JSX.Element {
   const { party } = message;
   const text = message.text ?? "";
@@ -69,20 +130,6 @@ function ChatMessage({ message, blink, onRetry }: { message: Message, blink: boo
   const lastLineColumnCount =
     lastNewlineIndex === -1 ? text.length + 1 : text.length - lastNewlineIndex;
   const lastScrollHeight = useRef(document.body.scrollHeight);
-
-  // h1-h6, p and li all render their children followed by a blinking cursor
-  // when they are the last line of a streaming bot message. Build them from a
-  // single factory rather than repeating the identical component eight times.
-  const blinkComponent = (Tag: React.ElementType) =>
-    function BlinkText({ node, children, ...props }: { node?: Element; children?: React.ReactNode } & React.HTMLAttributes<HTMLElement>) {
-      const isLastLine = node?.position?.start.line === lineCount;
-      return (
-        <Tag {...props}>
-          {children}
-          {isLastLine && blink ? <span className="blinking-cursor" /> : null}
-        </Tag>
-      );
-    };
 
   function scrollToBottom(stickyThreshold: number) {
     const currentScrollHeight = Math.ceil(window.innerHeight + window.scrollY);
@@ -112,52 +159,12 @@ function ChatMessage({ message, blink, onRetry }: { message: Message, blink: boo
           /> : null}
         </div>
         {party === 'bot' || party === 'human' ? <div className="chat-message__content">
-          {text ? <ReactMarkdown
+          {text ? <CursorContext value={{ blink, lineCount, lastLineColumnCount }}><ReactMarkdown
             remarkPlugins={[remarkGfm]}
             rehypePlugins={[rehypeInlineCodeProperty]}
             children={text}
-            components={{
-              code({ node, className, children, ...props }) {
-                const inline = node?.properties.inline
-                const nodeLineCount = node?.position?.start.line ?? 0
-                const code = String(children ?? '').replace(/\n$/, '')
-                const match = /language-([\w-]+)/.exec(className || "");
-                const language = match ? match[1] : undefined
-                return !inline ? (
-                  <CodeBlock nodeLineCount={nodeLineCount} lineCount={lineCount} blink={blink} code={code} language={language} />
-                ) : (
-                  <code className={className} {...props}>
-                    {children}
-                  </code>
-                );
-              },
-              a({ href, title, children }) {
-                return (
-                  <a href={href} title={title} target="_blank" rel="noopener noreferrer">
-                    {children}
-                  </a>
-                );
-              },
-              p: blinkComponent('p'),
-              h1: blinkComponent('h1'),
-              h2: blinkComponent('h2'),
-              h3: blinkComponent('h3'),
-              h4: blinkComponent('h4'),
-              h5: blinkComponent('h5'),
-              h6: blinkComponent('h6'),
-              li: blinkComponent('li'),
-              td({ node, children }) {
-                const isLastLine = node?.position?.start.line === lineCount;
-                const isLastColumn = node?.position?.end.column === lastLineColumnCount;
-                return (
-                  <td>
-                    {children}
-                    {isLastLine && isLastColumn && blink ? <span className="blinking-cursor" /> : null}
-                  </td>
-                );
-              },
-            }}
-          /> : <p><i>Thinking...</i></p>}
+            components={markdownComponents}
+          /></CursorContext> : <p><i>Thinking...</i></p>}
         </div> : null}
         {party === 'error' ? <div className="chat-message__content chat-message__content--error">
           <p>{text}</p>
